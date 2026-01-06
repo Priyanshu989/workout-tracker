@@ -1,0 +1,101 @@
+openapi: 3.0.0
+info:
+  title: Workout Tracker API
+  description: API for managing workouts, exercises, and user authentication.
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000/api
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        email:
+          type: string
+    Workout:
+      type: object
+      properties:
+        id:
+          type: integer
+        date:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [pending, completed]
+        notes:
+          type: string
+paths:
+  /auth/register:
+    post:
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                email:
+                  type: string
+                password:
+                  type: string
+      responses:
+        201:
+          description: User created
+  /auth/login:
+    post:
+      summary: Login user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+      responses:
+        200:
+          description: Login successful
+  /exercises:
+    get:
+      summary: List all exercises
+      security:
+        - bearerAuth: []
+      responses:
+        200:
+          description: List of exercises
+  /workouts:
+    get:
+      summary: Get user workouts
+      security:
+        - bearerAuth: []
+      responses:
+        200:
+          description: List of workouts
+    post:
+      summary: Create a workout
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Workout'
+      responses:
+        201:
+          description: Workout created

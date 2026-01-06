@@ -1,0 +1,54 @@
+<div class="flex justify-between items-center" style="margin-bottom: 2rem;">
+    <h1>Your Workouts</h1>
+    <!-- FAB used instead of button here, but header button is also good -->
+</div>
+
+<div id="workoutsContainer" class="card-grid">
+    <!-- Workouts injected here -->
+    <p>Loading...</p>
+</div>
+
+<a href="/utils/workout-form" class="fab">+</a>
+
+<script>
+    async function loadWorkouts() {
+        try {
+            const res = await fetch('/api/workouts');
+            const workouts = await res.json();
+            const container = document.getElementById('workoutsContainer');
+
+            if (workouts.length === 0) {
+                container.innerHTML = '<p>No workouts found. Create one to get started!</p>';
+                return;
+            }
+
+            container.innerHTML = workouts.map(workout => `
+                <div class="card">
+                    <div class="flex justify-between items-center" style="margin-bottom: 1rem;">
+                        <h3>${new Date(workout.date || workout.scheduled_at).toLocaleDateString()}</h3>
+                        <span class="status-badge status-${workout.status}">${workout.status}</span>
+                    </div>
+                    <p style="margin-bottom: 1rem; color: var(--text-muted);">${workout.notes || 'No notes'}</p>
+                    <div style="margin-bottom: 1rem;">
+                        <strong>Exercises:</strong> ${workout.WorkoutItems.length}
+                    </div>
+                    <div class="flex" style="gap: 10px;">
+                        <button class="secondary" onclick="window.location.href='/utils/workout-form?id=${workout.id}'">Edit</button>
+                        <button class="secondary" style="border-color: var(--danger-color); color: var(--danger-color);" onclick="deleteWorkout(${workout.id})">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        } catch (error) {
+            console.error(error);
+        }
+    }
+
+    async function deleteWorkout(id) {
+        if (!confirm('Are you sure?')) return;
+
+        await fetch(\`/api/workouts/\${id}\`, { method: 'DELETE' });
+        loadWorkouts();
+    }
+
+    loadWorkouts();
+</script>

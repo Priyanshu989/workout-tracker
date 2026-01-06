@@ -1,0 +1,40 @@
+<h1>Your Progress</h1>
+
+<div class="card-grid" style="margin-top: 2rem;">
+    <div class="card text-center">
+        <h3>Total Workouts Completed</h3>
+        <div id="totalWorkouts" style="font-size: 3rem; font-weight: 700; color: var(--primary-color);">0</div>
+    </div>
+
+    <div class="card">
+        <h3>Workouts by Category</h3>
+        <ul id="categoryStats" style="list-style: none; margin-top: 1rem;">
+            <li>Loading...</li>
+        </ul>
+    </div>
+</div>
+
+<script>
+    async function loadStats() {
+        try {
+            const res = await fetch('/api/reports');
+            const data = await res.json();
+
+            document.getElementById('totalWorkouts').innerText = data.totalWorkouts;
+
+            const list = document.getElementById('categoryStats');
+            list.innerHTML = '';
+
+            for (const [category, count] of Object.entries(data.categoryStats)) {
+                const li = document.createElement('li');
+                li.style.cssText = 'display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid rgba(255,255,255,0.05);';
+                li.innerHTML = `<span>${category}</span> <span style="font-weight: bold;">${count}</span>`;
+                list.appendChild(li);
+            }
+        } catch (error) {
+            console.error(error);
+        }
+    }
+
+    loadStats();
+</script>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= title %> | Workout Tracker</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar">
+        <a href="/" class="logo">FitTrack</a>
+        <div class="nav-links" id="navLinks">
+            <!-- Populated by JS based on auth state, or simply statically checked if I passed user to view -->
+            <a href="/dashboard">Dashboard</a>
+            <a href="/reports-view">Reports</a>
+            <a href="#" id="logoutBtn">Logout</a>
+        </div>
+    </nav>
+
+    <main class="container">
+        <%- body %>
+    </main>
+
+    <script>
+        // Global Auth Check for UI
+        const token = document.cookie.split('; ').find(row => row.startsWith('token='));
+        if (!token && window.location.pathname !== '/auth/login' && window.location.pathname !== '/auth/register') {
+           // Handled by server redirect mainly
+        }
+        
+        const logoutBtn = document.getElementById('logoutBtn');
+        if(logoutBtn) {
+            logoutBtn.addEventListener('click', async (e) => {
+                e.preventDefault();
+                await fetch('/api/auth/logout', { method: 'POST' });
+                window.location.href = '/auth/login';
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,180 @@
+<div class="flex justify-between items-center" style="margin-bottom: 2rem;">
+    <h1 id="pageTitle">Create Workout</h1>
+</div>
+
+<form id="workoutForm" class="card">
+    <div class="form-group">
+        <label for="date">Date</label>
+        <input type="date" id="date" required>
+    </div>
+
+    <div class="form-group">
+        <label for="status">Status</label>
+        <select id="status">
+            <option value="pending">Pending</option>
+            <option value="completed">Completed</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label for="notes">Notes</label>
+        <textarea id="notes" rows="3"></textarea>
+    </div>
+
+    <hr style="margin: 2rem 0; border: 0; border-top: 1px solid rgba(255,255,255,0.1);">
+
+    <h3>Exercises</h3>
+    <div id="exercisesList" style="margin-bottom: 1rem;">
+        <!-- Exercise items go here -->
+    </div>
+
+    <button type="button" class="secondary" onclick="addExerciseRow()" style="margin-bottom: 2rem;">+ Add
+        Exercise</button>
+
+    <div class="flex" style="gap: 10px;">
+        <button type="submit">Save Workout</button>
+        <button type="button" class="secondary" onclick="window.location.href='/dashboard'">Cancel</button>
+    </div>
+</form>
+
+<template id="exerciseRowTemplate">
+    <div class="exercise-row"
+        style="background: rgba(0,0,0,0.2); padding: 1rem; border-radius: 8px; margin-bottom: 1rem; position: relative;">
+        <button type="button" onclick="this.parentElement.remove()"
+            style="position: absolute; top: 10px; right: 10px; background: transparent; color: var(--danger-color); width: auto; padding: 5px;">X</button>
+
+        <div class="form-group">
+            <label>Exercise</label>
+            <select class="exercise-select" required>
+                <option value="">Select Exercise</option>
+            </select>
+        </div>
+
+        <div class="flex" style="gap: 10px;">
+            <div class="form-group" style="flex: 1;">
+                <label>Sets</label>
+                <input type="number" class="sets-input" min="1" value="3" required>
+            </div>
+            <div class="form-group" style="flex: 1;">
+                <label>Reps</label>
+                <input type="number" class="reps-input" min="1" value="10" required>
+            </div>
+            <div class="form-group" style="flex: 1;">
+                <label>Weight (kg)</label>
+                <input type="number" class="weight-input" min="0" step="0.5">
+            </div>
+        </div>
+    </div>
+</template>
+
+<script>
+    let exercises = [];
+    const urlParams = new URLSearchParams(window.location.search);
+    const workoutId = urlParams.get('id');
+
+    async function init() {
+        // Load Exercises
+        const res = await fetch('/api/exercises');
+        exercises = await res.json();
+
+        if (workoutId) {
+            document.getElementById('pageTitle').textContent = 'Edit Workout';
+            loadWorkout(workoutId);
+        } else {
+            document.getElementById('date').valueAsDate = new Date();
+            addExerciseRow(); // Add one row by default
+        }
+    }
+
+    function addExerciseRow(data = null) {
+        const template = document.getElementById('exerciseRowTemplate');
+        const clone = template.content.cloneNode(true);
+        const container = document.getElementById('exercisesList');
+
+        const select = clone.querySelector('.exercise-select');
+        exercises.forEach(ex => {
+            const option = document.createElement('option');
+            option.value = ex.id;
+            option.textContent = \`\${ex.name} (\${ex.category})\`;
+            select.appendChild(option);
+        });
+
+        if (data) {
+            select.value = data.exercise_id;
+            clone.querySelector('.sets-input').value = data.sets;
+            clone.querySelector('.reps-input').value = data.reps;
+            clone.querySelector('.weight-input').value = data.weight;
+        }
+
+        container.appendChild(clone);
+    }
+
+    async function loadWorkout(id) {
+        const res = await fetch(`/ api / workouts / ${ id }`);
+        if (!res.ok) {
+            alert('Error loading workout');
+            return;
+        }
+        const workout = await res.json();
+        
+        document.getElementById('date').value = workout.date || workout.scheduled_at.split('T')[0];
+        document.getElementById('status').value = workout.status;
+        document.getElementById('notes').value = workout.notes;
+
+        workout.WorkoutItems.forEach(item => {
+            addExerciseRow({
+                exercise_id: item.Exercise.id,
+                sets: item.sets,
+                reps: item.reps,
+                weight: item.weight
+            });
+        });
+    }
+
+    document.getElementById('workoutForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const date = document.getElementById('date').value;
+        const status = document.getElementById('status').value;
+        const notes = document.getElementById('notes').value;
+        
+        const exerciseRows = document.querySelectorAll('.exercise-row');
+        const workoutExercises = Array.from(exerciseRows).map(row => ({
+            exercise_id: row.querySelector('.exercise-select').value,
+            sets: row.querySelector('.sets-input').value,
+            reps: row.querySelector('.reps-input').value,
+            weight: row.querySelector('.weight-input').value
+        }));
+
+        const body = {
+            date: date,
+            scheduled_at: date, // basic logic mapping
+            status,
+            notes,
+            exercises: workoutExercises
+        };
+
+        try {
+            const url = workoutId ? \`/api/workouts/\${workoutId}\` : '/api/workouts';
+            const method = workoutId ? 'PUT' : 'POST';
+
+            const res = await fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+
+            if (res.ok) {
+                window.location.href = '/dashboard';
+            } else {
+                const data = await res.json();
+                alert(data.error || 'Error saving workout');
+            }
+        } catch (error) {
+            console.error(error);
+            alert('Error saving workout');
+        }
+    });
+
+    init();
+</script>
